@@ -116,14 +116,19 @@ if(NPXCMD)
 
     add_custom_command(
         OUTPUT  "${WEBUI_DIST}/bundle.js"
+        # Build tag, written now so it reflects THIS bundle (see the script).
+        COMMAND "${CMAKE_COMMAND}" -DOUT=${WEBUI_DIST}/build-tag.js
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/write-build-tag.cmake"
         COMMAND "${NPXCMD}" esbuild "${WEBUI_DIR}/main.jsx"
                     --bundle --conditions=source --loader:.css=text
                     "--inject:${WEBUI_DIR}/react-globals.js"
+                    "--inject:${WEBUI_DIST}/build-tag.js"
                     "--banner:js=/*! Bundles WEBMIDI.js (c) Jean-Philippe Cote, Apache-2.0, https://webmidijs.org - see @enkerli/webmidi/THIRD_PARTY_LICENSES.md */"
                     "--define:process.env.NODE_ENV=\"production\""
                     --minify
                     "--outfile=${WEBUI_DIST}/bundle.js"
         DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/write-build-tag.cmake"
             "${WEBUI_DIR}/main.jsx"
             "${WEBUI_DIR}/juce-bridge.js"
             "${WEBUI_DIR}/webmidi-bridge.js"
