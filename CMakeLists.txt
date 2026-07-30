@@ -101,6 +101,19 @@ if(NPXCMD)
     # esbuild produces bundle.js only; index.html is embedded from source (it's
     # a static shell). A single-output custom command avoids the Visual Studio
     # generator's multi-output/one-rule confusion (MSB8065 → juceaide crash).
+    # The monorepo packages this app imports are ALSO inputs: esbuild runs with
+    # --conditions=source, so @enkerli/* resolves to packages/*/src rather than a
+    # built dist. Listing only ${WEBUI_DIR} let Serpe ship a stale bundle on
+    # 2026-07-29 — its UI rejected a string its own C++ engine parsed fine.
+    # CONFIGURE_DEPENDS so a newly added package file counts too.
+    get_filename_component(_suite_root "${WEBUI_DIR}/../.." ABSOLUTE)
+    if(EXISTS "${_suite_root}/packages")
+        file(GLOB_RECURSE WEBUI_PKG_SRC CONFIGURE_DEPENDS "${_suite_root}/packages/*/src/*.js")
+    else()
+        set(WEBUI_PKG_SRC "")
+        message(WARNING "no packages/ at ${_suite_root} — this WebUI bundle will not rebuild when @enkerli/* sources change")
+    endif()
+
     add_custom_command(
         OUTPUT  "${WEBUI_DIST}/bundle.js"
         COMMAND "${NPXCMD}" esbuild "${WEBUI_DIR}/main.jsx"
@@ -126,6 +139,7 @@ if(NPXCMD)
             "${WEBUI_DIR}/design/chord-pads.jsx"
             "${WEBUI_DIR}/design/voice-panel.jsx"
             "${WEBUI_DIR}/design/time-panel.jsx"
+            ${WEBUI_PKG_SRC}
         WORKING_DIRECTORY "${WEBUI_DIR}"
         COMMENT "Bundling PitchFold WebUI with esbuild"
         VERBATIM
