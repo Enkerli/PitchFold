@@ -346,6 +346,7 @@ void PitchFoldProcessor::getStateInformation (juce::MemoryBlock& dest)
 
 void PitchFoldProcessor::setStateInformation (const void* data, int size)
 {
+    stateNotifier.restored();   // a load is the new starting point, not an edit
     if (auto xml = getXmlFromBinary (data, size))
     {
         auto state = juce::ValueTree::fromXml (*xml);

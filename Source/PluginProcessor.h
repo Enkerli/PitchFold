@@ -7,6 +7,7 @@
 #include "Quantizer/VoiceProcessor.h"
 #include "Pads/ChordPadBank.h"
 #include <array>
+#include "../enkerli-juce/src/StateNotifier.h"
 
 namespace juce { class MidiOutput; }
 
@@ -132,6 +133,9 @@ private:
     std::atomic<juce::MidiOutput*> _directOut   { nullptr };
 
     double _sampleRate { 44100.0 };
+
+    // Last, so it stops first: tells the host when state outside the parameters changes.
+    enkerli::StateNotifier stateNotifier { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PitchFoldProcessor)
 };
