@@ -17,7 +17,7 @@ JUCE is resolved in this order:
 1. An installed JUCE package (`find_package`)
 2. A local `JUCE/` checkout or symlink (or `-DJUCE_PATH=/path/to/JUCE`) —
    fastest for development: `ln -s /Applications/JUCE JUCE`
-3. Automatic download via FetchContent, pinned to JUCE 8.0.13 — a clean clone
+3. Automatic download via FetchContent, pinned to JUCE 9.0.7 — a clean clone
    builds with no setup
 
 ## License
