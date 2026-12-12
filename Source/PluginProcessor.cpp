@@ -331,6 +331,11 @@ void PitchFoldProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto state = apvts.copyState();
 
+    // Drop any PadLabels a load left in the tree. Before this, each save appended a fresh copy after the old
+    // one, and setStateInformation reads the FIRST, so a label renamed after one reopen came back as it was.
+    for (auto old = state.getChildWithName ("PadLabels"); old.isValid(); old = state.getChildWithName ("PadLabels"))
+        state.removeChild (old, nullptr);
+
     auto labels = juce::XmlElement ("PadLabels");
     for (int i = 0; i < pf::kNumPads; ++i)
     {
@@ -350,9 +355,16 @@ void PitchFoldProcessor::setStateInformation (const void* data, int size)
     if (auto xml = getXmlFromBinary (data, size))
     {
         auto state = juce::ValueTree::fromXml (*xml);
+        // The labels are read from the XML below; keep them out of the parameter tree.
+        for (auto old = state.getChildWithName ("PadLabels"); old.isValid(); old = state.getChildWithName ("PadLabels"))
+            state.removeChild (old, nullptr);
         apvts.replaceState (state);
 
-        if (auto* labels = xml->getChildByName ("PadLabels"))
+        // A state saved before the fix may hold several PadLabels; the last one is the newest.
+        const juce::XmlElement* labels = nullptr;
+        for (auto* el : xml->getChildWithTagNameIterator ("PadLabels"))
+            labels = el;
+        if (labels != nullptr)
             for (auto* el : labels->getChildIterator())
             {
                 const int idx = el->getIntAttribute ("index", -1);
