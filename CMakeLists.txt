@@ -64,25 +64,25 @@ juce_add_binary_data(PitchFoldFonts SOURCES
 target_link_libraries(PitchFold PRIVATE PitchFoldFonts)
 
 # ── WebUI bundle ──────────────────────────────────────────────────────────────
-# The WebUI *source* lives in the music-suite monorepo (apps/pitchfold) — single
+# The WebUI *source* lives in the mtilt-suite monorepo (apps/pitchfold) — single
 # source shared with the standalone webapp; only the C++ editor (PitchFoldEditor.*)
 # stays here. Default to the maintainer's sibling checkout; override per machine
 # in webui.local.cmake (gitignored). esbuild/react resolve from the monorepo's
 # hoisted node_modules, so the monorepo must be checked out and `npm install`ed.
-set(PITCHFOLD_WEBUI_DIR "${CMAKE_SOURCE_DIR}/../music-suite/apps/pitchfold"
-    CACHE PATH "Path to the PitchFold WebUI source (music-suite/apps/pitchfold)")
+set(PITCHFOLD_WEBUI_DIR "${CMAKE_SOURCE_DIR}/../mtilt-suite/apps/pitchfold"
+    CACHE PATH "Path to the PitchFold WebUI source (mtilt-suite/apps/pitchfold)")
 include("${CMAKE_CURRENT_SOURCE_DIR}/webui.local.cmake" OPTIONAL)
-# The default above assumes music-suite is a SIBLING checkout. Before failing,
+# The default above assumes mtilt-suite is a SIBLING checkout. Before failing,
 # probe the other supported layouts: this repo nested INSIDE the monorepo
-# (…/music-suite/PitchFold), a sibling named mtilt-suite (the repo's name
-# since its rename), and an MTILT_SUITE or MUSIC_SUITE environment variable
+# (…/mtilt-suite/PitchFold), a sibling still named music-suite (the folder's
+# name before the rename), and an MTILT_SUITE or MUSIC_SUITE environment variable
 # pointing at the monorepo checkout. webui.local.cmake still wins when present.
 if(NOT EXISTS "${PITCHFOLD_WEBUI_DIR}/main.jsx")
-    foreach(_webui_cand "${CMAKE_SOURCE_DIR}/../apps/pitchfold" "${CMAKE_SOURCE_DIR}/../mtilt-suite/apps/pitchfold"
+    foreach(_webui_cand "${CMAKE_SOURCE_DIR}/../apps/pitchfold" "${CMAKE_SOURCE_DIR}/../music-suite/apps/pitchfold"
             "$ENV{MTILT_SUITE}/apps/pitchfold" "$ENV{MUSIC_SUITE}/apps/pitchfold")
         if(EXISTS "${_webui_cand}/main.jsx")
             set(PITCHFOLD_WEBUI_DIR "${_webui_cand}" CACHE PATH
-                "Path to the PitchFold WebUI source (music-suite/apps/pitchfold)" FORCE)
+                "Path to the PitchFold WebUI source (mtilt-suite/apps/pitchfold)" FORCE)
             message(STATUS "PitchFold WebUI: found at ${_webui_cand}")
             break()
         endif()
@@ -94,8 +94,8 @@ set(WEBUI_DIST "${CMAKE_CURRENT_BINARY_DIR}/webui")
 if(NOT EXISTS "${WEBUI_DIR}/main.jsx")
     message(FATAL_ERROR
         "PitchFold WebUI source not found at ${WEBUI_DIR}. It now lives in the "
-        "music-suite monorepo (apps/pitchfold). Check out music-suite next to this "
-        "repo, or set PITCHFOLD_WEBUI_DIR in webui.local.cmake, or export MTILT_SUITE=/path/to/the/checkout. Layouts probed automatically: sibling checkout (../music-suite or ../mtilt-suite) and this repo nested inside the monorepo (../apps/pitchfold).")
+        "mtilt-suite monorepo (apps/pitchfold). Check out mtilt-suite next to this "
+        "repo, or set PITCHFOLD_WEBUI_DIR in webui.local.cmake, or export MTILT_SUITE=/path/to/the/checkout. Layouts probed automatically: sibling checkout (../mtilt-suite or ../music-suite) and this repo nested inside the monorepo (../apps/pitchfold).")
 endif()
 
 find_program(NPXCMD npx)
