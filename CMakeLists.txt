@@ -54,15 +54,6 @@ enkerli_add_midi_effect_plugin(PitchFold
 
 add_compile_options($<$<CXX_COMPILER_ID:GNU,Clang>:-finput-charset=UTF-8>)
 
-# ── Bundled fonts ─────────────────────────────────────────────────────────────
-juce_add_binary_data(PitchFoldFonts SOURCES
-    Assets/Fonts/Domine.ttf
-    Assets/Fonts/InterTight.ttf
-    Assets/Fonts/InterTight-Italic.ttf
-    Assets/Fonts/Caveat.ttf
-)
-target_link_libraries(PitchFold PRIVATE PitchFoldFonts)
-
 # ── WebUI bundle ──────────────────────────────────────────────────────────────
 # The WebUI *source* lives in the mtilt-suite monorepo (apps/pitchfold) — single
 # source shared with the standalone webapp; only the C++ editor (PitchFoldEditor.*)
