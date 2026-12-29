@@ -116,13 +116,31 @@ if(NPXCMD)
         message(WARNING "no packages/ at ${_suite_root} — this WebUI bundle will not rebuild when @enkerli/* sources change")
     endif()
 
+    # Every file of the app is an input, found rather than listed: the suite's
+    # redesign (mtilt-suite PR 250, 2026-12-28) replaced apps/pitchfold/design/*
+    # with new files, and a list naming design/tokens.jsx broke the Mac and Linux
+    # builds (PitchFold run 52310737314). @enkerli/ui keeps its sources at the
+    # package root and in components/, not in src/, so add those too.
+    file(GLOB_RECURSE WEBUI_APP_SRC CONFIGURE_DEPENDS
+        "${WEBUI_DIR}/*.js" "${WEBUI_DIR}/*.jsx" "${WEBUI_DIR}/*.css" "${WEBUI_DIR}/*.html")
+    list(FILTER WEBUI_APP_SRC EXCLUDE REGEX "/(node_modules|dist)/")
+    if(EXISTS "${_suite_root}/packages/ui")
+        file(GLOB_RECURSE _ui_src CONFIGURE_DEPENDS "${_suite_root}/packages/ui/*.css" "${_suite_root}/packages/ui/*.js")
+        list(FILTER _ui_src EXCLUDE REGEX "/node_modules/")
+        list(APPEND WEBUI_PKG_SRC ${_ui_src})
+    endif()
+
     add_custom_command(
         OUTPUT  "${WEBUI_DIST}/bundle.js"
         # Build tag, written now so it reflects THIS bundle (see the script).
         COMMAND "${CMAKE_COMMAND}" -DOUT=${WEBUI_DIST}/build-tag.js
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/write-build-tag.cmake"
         COMMAND "${NPXCMD}" esbuild "${WEBUI_DIR}/main.jsx"
-                    --bundle --conditions=source --loader:.css=text
+                    # The same loaders as the app's own build (apps/pitchfold/package.json):
+                    # the suite's CSS comes in as text that main.jsx adds to the page, so
+                    # fonts.css's url()s are fetched at run time (served by the editor,
+                    # /fonts/…) instead of esbuild trying to bundle the .woff2 files.
+                    --bundle --conditions=source --loader:.css=text --loader:.svg=dataurl
                     "--inject:${WEBUI_DIR}/react-globals.js"
                     "--inject:${WEBUI_DIST}/build-tag.js"
                     "--banner:js=/*! Bundles WEBMIDI.js (c) Jean-Philippe Cote, Apache-2.0, https://webmidijs.org - see @enkerli/webmidi/THIRD_PARTY_LICENSES.md */"
@@ -131,21 +149,7 @@ if(NPXCMD)
                     "--outfile=${WEBUI_DIST}/bundle.js"
         DEPENDS
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/write-build-tag.cmake"
-            "${WEBUI_DIR}/main.jsx"
-            "${WEBUI_DIR}/juce-bridge.js"
-            "${WEBUI_DIR}/webmidi-bridge.js"
-            "${WEBUI_DIR}/react-globals.js"
-            "${WEBUI_DIR}/index.html"
-            "${WEBUI_DIR}/engine/pcs.js"
-            "${WEBUI_DIR}/engine/voices.js"
-            "${WEBUI_DIR}/design/tokens.jsx"
-            "${WEBUI_DIR}/design/ui-primitives.jsx"
-            "${WEBUI_DIR}/design/scale-editor.jsx"
-            "${WEBUI_DIR}/design/pcs-explorer.jsx"
-            "${WEBUI_DIR}/design/quantizer-panel.jsx"
-            "${WEBUI_DIR}/design/chord-pads.jsx"
-            "${WEBUI_DIR}/design/voice-panel.jsx"
-            "${WEBUI_DIR}/design/time-panel.jsx"
+            ${WEBUI_APP_SRC}
             ${WEBUI_PKG_SRC}
         WORKING_DIRECTORY "${WEBUI_DIR}"
         COMMENT "Bundling PitchFold WebUI with esbuild"
